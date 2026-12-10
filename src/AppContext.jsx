@@ -376,7 +376,7 @@ export const AppProvider = ({ children }) => {
     // Quota Exceeded handler
     useEffect(() => {
         const handleQuota = () => {
-            addToast("Storage Limit Reached! You have exceeded the 5MB local storage quota. Please delete old simulations or export your data to free up space.", "error");
+            addToast("Storage Limit Reached. You have exceeded the 5MB local storage quota. Please delete old simulations or export your data to free up space.", "error");
         };
         window.addEventListener('storage_quota_exceeded', handleQuota);
         return () => window.removeEventListener('storage_quota_exceeded', handleQuota);
@@ -594,7 +594,7 @@ export const AppProvider = ({ children }) => {
             }
 
             await loadDataRef.current(dbAdapter);
-            addToast("Successfully loaded Enterprise Demo Data!", "success");
+            addToast("Successfully loaded Enterprise Demo Data.", "success");
         } catch (err) {
             console.error("Injection failed:", err);
             addToast(`Test data injection failed: ${err.message}`, "error");

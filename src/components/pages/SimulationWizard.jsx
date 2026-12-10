@@ -257,7 +257,7 @@ export default function SimulationWizard() {
           } else {
               setStep(2);
               addToast(
-                  `Loaded ${retest.id} into Step 2 Design with prior variations shown—evolve the procedure or click "Generate Evolved Design"!`,
+                  `Loaded ${retest.id} into Step 2 Design with prior variations shown—evolve the procedure or click "Generate Evolved Design".`,
                   'info'
               );
           }
@@ -297,7 +297,7 @@ export default function SimulationWizard() {
           setSimulationPayload('');
           setStep(2);
           addToast(
-              `Bundled ${batch.length} decayed/aging TTPs into a Chained Scenario in Step 2! Click "Generate Evolved Design" to build a unified multi-phase emulation plan.`,
+              `Bundled ${batch.length} decayed/aging TTPs into a Chained Scenario in Step 2. Click "Generate Evolved Design" to build a unified multi-phase emulation plan.`,
               'success'
           );
           navigate(location.pathname, { replace: true, state: {} });
@@ -347,7 +347,7 @@ export default function SimulationWizard() {
           setSimulationPayload('');
           setStep(1);
           addToast(
-              `Scoped "${uniqueName}" with ${ttpObjs.length} TTPs in Step 1!`,
+              `Scoped "${uniqueName}" with ${ttpObjs.length} TTPs in Step 1.`,
               'success'
           );
           navigate(location.pathname, { replace: true, state: {} });
@@ -692,7 +692,7 @@ export default function SimulationWizard() {
         if (scaffolded.length > 0 && preservedUserCards.length === 0) {
           const prefilledCount = scaffolded.filter(e => e.isBaselinePrefilled).length;
           addToast(
-            `Auto-generated ${scaffolded.length} ${executionMethodology === 'atomic' ? 'atomic 1:1' : 'compound'} event card(s) for ${selectedTTPs.length} selected TTP(s)${prefilledCount > 0 ? ` (${prefilledCount} pre-filled from historical baseline)` : ''}!`,
+            `Auto-generated ${scaffolded.length} ${executionMethodology === 'atomic' ? 'atomic 1:1' : 'compound'} event card(s) for ${selectedTTPs.length} selected TTP(s)${prefilledCount > 0 ? ` (${prefilledCount} pre-filled from historical baseline)` : ''}.`,
             'success'
           );
         }
@@ -1013,7 +1013,7 @@ CRITICAL INSTRUCTIONS:
           if (totalFound === 0) {
               addToast("AI completed mapping but no valid TTPs were extracted from its response.", "warning");
           } else {
-              addToast(`AI successfully mapped ${totalFound} new TTPs!`, 'success');
+              addToast(`AI successfully mapped ${totalFound} new TTPs.`, 'success');
           }
       } catch (err) {
           if (!isMounted.current) return;
@@ -1437,7 +1437,7 @@ Output ONLY the JSON object. Do not wrap it in markdown blocks.`;
                   await dbAdapter.saveDraft(finalDraft);
               }
               const targetLabel = dbAdapter?.type === 'supabase' ? 'shared Supabase database' : 'local workspace';
-              addToast(`Draft "${finalDraft.name}" saved to ${targetLabel}!`, 'success');
+              addToast(`Draft "${finalDraft.name}" saved to ${targetLabel}.`, 'success');
           } catch (err) {
               console.error('Failed to sync draft to database:', err);
               addToast(`Draft "${finalDraft.name}" saved locally (database sync warning: ${err.message || 'offline'}).`, 'warning');
@@ -1527,7 +1527,7 @@ Output ONLY the JSON object. Do not wrap it in markdown blocks.`;
        }
        setCurrentDraftId(draft.id);
        setIsDraftModalOpen(false);
-       addToast(`Draft "${draft.name}" loaded at Step ${parsed.step || draft.step || 1}!`, 'success');
+       addToast(`Draft "${draft.name}" loaded at Step ${parsed.step || draft.step || 1}.`, 'success');
    };
 
    const deleteDraft = (id) => {
@@ -1696,7 +1696,7 @@ Output ONLY the JSON object. Do not wrap it in markdown blocks.`;
        };
 
        await saveSimulationSummary(details.name, simulationPayloadData);
-       addToast(`Successfully ran automated simulation bot for: ${details.name}!`, 'success');
+       addToast(`Successfully ran automated simulation bot for: ${details.name}.`, 'success');
        navigate('/reports');
    };
 

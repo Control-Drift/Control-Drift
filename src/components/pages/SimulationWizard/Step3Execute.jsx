@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, FileText, Wrench, Terminal } from 'lucide-react';
 import BattleGlobe from '../../features/BattleGlobe';
 import OperationalTopologyMap from '../../features/OperationalTopologyMap';
 import EventCard from '../../ui/EventCard';
 import MarkdownRenderer from '../../ui/MarkdownRenderer';
-import CopyButton from '../../ui/CopyButton';
 
 export default function Step3Execute({
     getAdversaryControlRatio,
@@ -56,17 +55,6 @@ export default function Step3Execute({
     const [isGlobeCollapsed, setIsGlobeCollapsed] = useState(false);
     const [isDesignCollapsed, setIsDesignCollapsed] = useState(() => !simulationPayload?.trim() && !hasBlueprint);
     const [isBlueprintCollapsed, setIsBlueprintCollapsed] = useState(false);
-
-    const extractedScripts = useMemo(() => {
-        if (!simulationPayload) return '';
-        const codeBlockRegex = /```[^\n]*\n([\s\S]*?)```/gi;
-        const scripts = [];
-        let match;
-        while ((match = codeBlockRegex.exec(simulationPayload)) !== null) {
-            if (match[1]?.trim()) scripts.push(match[1].trim());
-        }
-        return scripts.join('\n\n# --- Next Phase ---\n\n');
-    }, [simulationPayload]);
 
     return (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'hidden', paddingRight: '10px', minHeight: 0 }}>
@@ -252,26 +240,8 @@ export default function Step3Execute({
                                   <div className="glass-panel" style={{ flexShrink: 0, padding: '16px 20px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '10px', gap: '10px', flexWrap: 'wrap' }}>
                                           <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                              <Terminal size={13} color="#10b981" /> Simulation Payload &amp; Procedures
+                                              <Terminal size={13} color="#10b981" /> Simulation Design
                                           </span>
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                              {extractedScripts && (
-                                                  <CopyButton
-                                                      text={extractedScripts}
-                                                      label="COPY ALL SCRIPTS"
-                                                      copiedLabel="SCRIPTS COPIED"
-                                                  />
-                                              )}
-                                              <CopyButton
-                                                  text={simulationPayload}
-                                                  label={extractedScripts ? 'COPY FULL PLAN' : 'COPY PAYLOAD'}
-                                                  copiedLabel="COPIED"
-                                                  style={extractedScripts ? {
-                                                      border: '1px solid rgba(255,255,255,0.18)',
-                                                      color: 'var(--text-secondary)'
-                                                  } : {}}
-                                              />
-                                          </div>
                                       </div>
                                       <MarkdownRenderer content={simulationPayload} />
                                   </div>

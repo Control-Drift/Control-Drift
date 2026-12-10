@@ -22,6 +22,41 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import MarkdownRenderer, { normalizeStructuredMarkdown } from './MarkdownRenderer';
 
+// Extend Quill's built-in CodeBlock blot to preserve fenced language tags (e.g. powershell, bash)
+const Quill = ReactQuill.Quill;
+if (Quill && !Quill.__controlDriftLangCodeBlockRegistered) {
+    const BaseCodeBlock = Quill.import('formats/code-block');
+    class LanguageCodeBlock extends BaseCodeBlock {
+        static create(value) {
+            const domNode = super.create(value);
+            domNode.classList.add('ql-syntax');
+            if (typeof value === 'string' && value.trim() && value !== 'true') {
+                domNode.setAttribute('data-language', value.trim().toLowerCase());
+            }
+            return domNode;
+        }
+
+        static formats(domNode) {
+            const lang = domNode?.getAttribute?.('data-language');
+            return lang && lang.trim() ? lang.trim().toLowerCase() : true;
+        }
+
+        format(name, value) {
+            if (name === this.statics.blotName && value) {
+                if (typeof value === 'string' && value.trim() && value !== 'true') {
+                    this.domNode.setAttribute('data-language', value.trim().toLowerCase());
+                }
+                return;
+            }
+            super.format(name, value);
+        }
+    }
+    LanguageCodeBlock.blotName = 'code-block';
+    LanguageCodeBlock.tagName = 'PRE';
+    Quill.register(LanguageCodeBlock, true);
+    Quill.__controlDriftLangCodeBlockRegistered = true;
+}
+
 const turndownService = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
 // Disable escaping to prevent mangling of code payloads (e.g., PowerShell brackets and asterisks)
 turndownService.escape = function (string) {
@@ -54,10 +89,15 @@ const convertMarkdownToQuillHtml = (markdown) => {
     const rawHtml = marked.parse(lines.join('\n'));
     const cleanHtml = DOMPurify.sanitize(rawHtml);
     // ReactQuill expects code blocks to have the ql-syntax class.
-    // marked outputs <pre><code>...</code></pre>.
-    // This regex removes the inner <code> tags and injects Quill's required class.
+    // marked outputs <pre><code class="language-...">...</code></pre>.
+    // Preserve any language class as data-language on <pre class="ql-syntax"> so Quill renders and round-trips it.
     return cleanHtml
-        .replace(/<pre><code[^>]*>/gi, '<pre class="ql-syntax" spellcheck="false">')
+        .replace(/<pre><code([^>]*)>/gi, (_, attrs) => {
+            const langMatch = attrs && attrs.match(/\blanguage-([a-zA-Z0-9_+-]+)/i);
+            return langMatch
+                ? `<pre class="ql-syntax" data-language="${langMatch[1].toLowerCase()}" spellcheck="false">`
+                : '<pre class="ql-syntax" spellcheck="false">';
+        })
         .replace(/<\/code><\/pre>/gi, '</pre>')
         .replace(/<ol[^>]*>\s*<li>\s*(<br\s*\/?>)?\s*<\/li>\s*<\/ol>/gi, '');
 };
@@ -104,9 +144,27 @@ export default function RichMarkdownEditor({ value, onChange, placeholder, minHe
     setInternalHtml(content);
     // Only emit onChange when the user actively edits in Quill, never on programmatic mount/normalization
     if (!readOnly && onChange && source === 'user') {
-       // Merge consecutive <pre class="ql-syntax"> lines that Quill splits, then wrap in <pre><code> for Turndown
-       const mergedPreContent = content.replace(/<\/pre>\s*<pre[^>]*>/gi, '\n');
-       const turndownFriendlyContent = mergedPreContent.replace(/<pre[^>]*>([\s\S]*?)<\/pre>/gi, '<pre><code>$1</code></pre>');
+       // Merge consecutive <pre class="ql-syntax"> lines that Quill splits when they share the same language,
+       // then wrap in <pre><code class="language-..."> so Turndown preserves fenced language tags.
+       const mergedPreContent = content.replace(
+           /<\/pre>\s*<pre([^>]*)>/gi,
+           (match, nextAttrs, offset, fullStr) => {
+               const prevOpenIdx = fullStr.lastIndexOf('<pre', offset);
+               const prevCloseIdx = prevOpenIdx >= 0 ? fullStr.indexOf('>', prevOpenIdx) : -1;
+               const prevOpenTag = prevOpenIdx >= 0 && prevCloseIdx >= 0 ? fullStr.slice(prevOpenIdx, prevCloseIdx + 1) : '';
+               const prevLang = (prevOpenTag.match(/data-language="([^"]*)"/i) || [])[1] || '';
+               const nextLang = (nextAttrs.match(/data-language="([^"]*)"/i) || [])[1] || '';
+               return prevLang === nextLang ? '\n' : match;
+           }
+       );
+       const turndownFriendlyContent = mergedPreContent.replace(
+           /<pre([^>]*)>([\s\S]*?)<\/pre>/gi,
+           (_, attrs, inner) => {
+               const langMatch = attrs && attrs.match(/data-language="([a-zA-Z0-9_+-]+)"/i);
+               const langAttr = langMatch ? ` class="language-${langMatch[1].toLowerCase()}"` : '';
+               return `<pre><code${langAttr}>${inner}</code></pre>`;
+           }
+       );
        const markdown = turndownService.turndown(turndownFriendlyContent);
        
        if (markdown !== lastSentMarkdown.current) {

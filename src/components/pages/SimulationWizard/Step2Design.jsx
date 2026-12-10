@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
     Sparkles,
     Terminal,
@@ -29,7 +29,9 @@ import {
     Zap,
     Wrench,
     Server,
-    FileCode
+    FileCode,
+    Eye,
+    Edit3
 } from 'lucide-react';
 import BlackHoleIcon from '../../ui/BlackHoleIcon';
 import RichMarkdownEditor from '../../ui/RichMarkdownEditor';
@@ -57,6 +59,14 @@ export default function Step2Design({
 }) {
     const [expandedTtps, setExpandedTtps] = useState({});
     const [isBlueprintOpen, setIsBlueprintOpen] = useState(true);
+    const [editorMode, setEditorMode] = useState(() => (simulationPayload?.trim() ? 'preview' : 'edit'));
+
+    // Keep Preview active whenever AI generation runs so code-block shell headers & copy buttons stay visible seamlessly
+    useEffect(() => {
+        if (isGenerating) {
+            setEditorMode('preview');
+        }
+    }, [isGenerating]);
 
     const blueprint = useMemo(() => {
         const raw = simulationDetails?.operationalBlueprint || {};
@@ -160,14 +170,91 @@ export default function Step2Design({
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
             <div style={{ display: 'flex', gap: '20px', flex: 1, overflow: 'hidden' }}>
                <div className="glass-panel" style={{ flex: 1.25, minWidth: 0, padding: '20px', display: 'flex', flexDirection: 'column', background: 'rgba(10,11,16,0.5)', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px', flexShrink: 0 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.3px' }}>
+                          <Terminal size={15} color="var(--accent-secondary)" />
+                          Simulation Design
+                      </span>
+                      <div style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '2px',
+                          borderRadius: '8px',
+                          background: 'rgba(6, 9, 16, 0.75)',
+                          border: '1px solid rgba(255, 255, 255, 0.1)'
+                      }}>
+                          <button
+                              type="button"
+                              onClick={() => setEditorMode('preview')}
+                              disabled={isGenerating}
+                              title="Rendered preview with shell language headers and one-click script copy buttons"
+                              style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: isGenerating ? 'default' : 'pointer',
+                                  border: (isGenerating || editorMode === 'preview') ? '1px solid rgba(34, 211, 238, 0.45)' : '1px solid transparent',
+                                  background: (isGenerating || editorMode === 'preview') ? 'rgba(6, 182, 212, 0.18)' : 'transparent',
+                                  color: (isGenerating || editorMode === 'preview') ? '#22d3ee' : 'var(--text-muted)',
+                                  transition: 'all 0.18s ease'
+                              }}
+                          >
+                              <Eye size={12} /> Preview
+                          </button>
+                          <button
+                              type="button"
+                              onClick={() => setEditorMode('edit')}
+                              disabled={isGenerating}
+                              title="Edit design text and payloads directly"
+                              style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: isGenerating ? 'not-allowed' : 'pointer',
+                                  opacity: isGenerating ? 0.45 : 1,
+                                  border: (!isGenerating && editorMode === 'edit') ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid transparent',
+                                  background: (!isGenerating && editorMode === 'edit') ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
+                                  color: (!isGenerating && editorMode === 'edit') ? '#e9d5ff' : 'var(--text-muted)',
+                                  transition: 'all 0.18s ease'
+                              }}
+                          >
+                              <Edit3 size={12} /> Edit
+                          </button>
+                      </div>
+                  </div>
                   <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                         {isGenerating ? (
-                            <div style={{ width: '100%', height: '100%', boxSizing: 'border-box', padding: '20px', background: 'rgba(0,0,0,0.4)', borderRadius: '8px', border: '1px solid var(--accent-primary)', overflowY: 'auto', color: 'var(--text-primary)', position: 'relative' }}>
-                               <div style={{ position: 'sticky', top: 0, float: 'right', zIndex: 5, display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--accent-primary)', fontSize: '0.8rem', background: 'rgba(10, 11, 16, 0.92)', padding: '4px 10px', borderRadius: '4px', border: '1px solid rgba(156,39,176,0.4)', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
-                                   <BlackHoleIcon size={14} className="ai-think-spin" /> Generating...
-                               </div>
-                               <MarkdownRenderer content={simulationPayload} />
-                               <span className="animate-pulse" style={{ display: 'inline-block', width: '8px', height: '15px', background: 'var(--accent-primary)', marginLeft: '4px', verticalAlign: 'middle' }}></span>
+                         {isGenerating || editorMode === 'preview' ? (
+                            <div style={{ width: '100%', height: '100%', boxSizing: 'border-box', padding: '20px', background: 'rgba(0,0,0,0.4)', borderRadius: '8px', border: isGenerating ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)', overflowY: 'auto', color: 'var(--text-primary)', position: 'relative', transition: 'border-color 0.25s ease' }}>
+                               {isGenerating && (
+                                   <div style={{ position: 'sticky', top: 0, float: 'right', zIndex: 5, display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--accent-primary)', fontSize: '0.8rem', background: 'rgba(10, 11, 16, 0.92)', padding: '4px 10px', borderRadius: '4px', border: '1px solid rgba(156,39,176,0.4)', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
+                                       <BlackHoleIcon size={14} className="ai-think-spin" /> Generating...
+                                   </div>
+                               )}
+                               {simulationPayload?.trim() ? (
+                                   <MarkdownRenderer content={simulationPayload} />
+                               ) : (
+                                   <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.88rem' }}>
+                                       <span>No simulation design drafted yet.</span>
+                                       <button
+                                           type="button"
+                                           onClick={() => setEditorMode('edit')}
+                                           style={{ background: 'rgba(168, 85, 247, 0.16)', border: '1px solid rgba(168, 85, 247, 0.4)', color: '#e9d5ff', borderRadius: '6px', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                                       >
+                                           Switch to Editor
+                                       </button>
+                                   </div>
+                               )}
+                               {isGenerating && (
+                                   <span className="animate-pulse" style={{ display: 'inline-block', width: '8px', height: '15px', background: 'var(--accent-primary)', marginLeft: '4px', verticalAlign: 'middle' }}></span>
+                               )}
                             </div>
                          ) : (
                             <RichMarkdownEditor 
